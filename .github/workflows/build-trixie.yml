@@ -37,18 +37,32 @@ jobs:
           podman start debian-trixie
       
           podman ps
-      - name: Check APT sources
+      - name: Verify container is running
+        run: |
+          set -euo pipefail
+      
+          podman inspect debian-trixie \
+            --format '{{.State.Status}}'
+      
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+            cat /etc/debian_version
+          '
+      - name: Check APT for sources
         run: |
           podman exec debian-trixie /bin/bash -c '
             set -euo pipefail
       
             apt-get update -qq
+      
             for suite in trixie trixie-updates trixie-security; do
-              if ! grep -RhE "^[[:space:]]*Suites:.*(^|[[:space:]])${suite}([[:space:]]|$)" \
-                /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null; then
+              if ! grep -Rh "^Suites:" /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null \
+                | grep -qw "$suite"; then
                 echo "Missing source suite: $suite"
                 exit 1
               fi
+      
+              echo "Found source suite: $suite"
             done
           '
       - name: Enable source repositories
