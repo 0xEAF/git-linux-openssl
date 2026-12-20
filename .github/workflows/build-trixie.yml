@@ -176,20 +176,20 @@ jobs:
       - name: Test GPG signing
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_PASSWORD: ${{ secrets.GPG_PASSWORD }}
         run: |
           podman exec \
             -e GPG_KEY_ID \
-            -e GPG_PASSPHRASE \
+            -e GPG_PASSWORD \
             debian-trixie /bin/bash -c '
               set -euo pipefail
 
               echo "Git Debian package signing test" > /tmp/sign-test.txt
 
-              printf "%s" "$GPG_PASSPHRASE" | \
+              printf "%s" "$GPG_PASSWORD" | \
                 gpg --batch \
                     --pinentry-mode loopback \
-                    --passphrase-fd 0 \
+                    --PASSWORD-fd 0 \
                     --local-user "$GPG_KEY_ID" \
                     --detach-sign \
                     /tmp/sign-test.txt
