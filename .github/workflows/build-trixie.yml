@@ -31,12 +31,11 @@ jobs:
       
           podman create \
             --name debian-trixie \
-            --interactive \
-            --tty \
             debian:trixie \
-            /bin/bash
+            sleep infinity
       
           podman start debian-trixie
+      
           podman ps
       - name: Check APT sources
         run: |
