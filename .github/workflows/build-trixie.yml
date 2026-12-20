@@ -55,9 +55,22 @@ jobs:
       
             apt-get update -qq
       
+            sources="/etc/apt/sources.list.d/debian.sources"
+      
+            if [ ! -f "$sources" ]; then
+              echo "ERROR: Debian sources file not found"
+              exit 1
+            fi
+      
             for suite in trixie trixie-updates trixie-security; do
-              if ! grep -Rh "^Suites:" /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null \
-                | grep -qw "$suite"; then
+              if ! awk -v suite="$suite" "
+                /^Suites:/ {
+                  for (i = 2; i <= NF; i++) {
+                    if (\$i == suite) found = 1
+                  }
+                }
+                END { exit !found }
+              " "$sources"; then
                 echo "Missing source suite: $suite"
                 exit 1
               fi
