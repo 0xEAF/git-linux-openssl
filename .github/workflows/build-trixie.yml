@@ -176,19 +176,28 @@ jobs:
       - name: Test GPG signing
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
-          podman exec -e GPG_KEY_ID debian-trixie /bin/bash -c '
-            set -euo pipefail
+          podman exec \
+            -e GPG_KEY_ID \
+            -e GPG_PASSPHRASE \
+            debian-trixie /bin/bash -c '
+              set -euo pipefail
 
-            echo "Git Debian package signing test" > /tmp/sign-test.txt
+              echo "Git Debian package signing test" > /tmp/sign-test.txt
 
-            gpg --batch \
-              --local-user "$GPG_KEY_ID" \
-              --detach-sign \
-              /tmp/sign-test.txt
+              printf "%s" "$GPG_PASSPHRASE" | \
+                gpg --batch \
+                    --pinentry-mode loopback \
+                    --passphrase-fd 0 \
+                    --local-user "$GPG_KEY_ID" \
+                    --detach-sign \
+                    /tmp/sign-test.txt
 
-            gpg --verify /tmp/sign-test.txt.sig /tmp/sign-test.txt
-          '
+              gpg --verify /tmp/sign-test.txt.sig /tmp/sign-test.txt
+
+              echo "GPG signing test successful."
+            '
       - name: Build signed Debian packages
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
