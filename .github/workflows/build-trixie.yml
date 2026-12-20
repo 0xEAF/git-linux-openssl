@@ -26,9 +26,18 @@ jobs:
       - name: Setup Debian Trixie container
         run: |
           set -euo pipefail
+      
           podman pull docker.io/library/debian:trixie
-          podman create --name debian-trixie debian:trixie
+      
+          podman create \
+            --name debian-trixie \
+            --interactive \
+            --tty \
+            debian:trixie \
+            /bin/bash
+      
           podman start debian-trixie
+          podman ps
       - name: Check APT sources
         run: |
           podman exec debian-trixie /bin/bash -c '
