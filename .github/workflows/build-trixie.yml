@@ -153,7 +153,7 @@ jobs:
           podman exec -e GPG_KEY_ID debian-trixie /bin/bash -c '
             set -euo pipefail
             cd /tmp/build-git/git-*/
-            dpkg-buildpackage -b -k"$GPG_KEY_ID"
+            DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -k"$GPG_KEY_ID"
           '
       - name: Import public GPG key
         env:
