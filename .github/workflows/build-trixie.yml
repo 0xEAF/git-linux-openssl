@@ -1,0 +1,163 @@
+name: Build Git for 
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180  # max 360
+    environment: build
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Add APT repo
+        run: |
+          sudo add-apt-repository universe
+      - name: Update APT
+        run: |
+          sudo apt-get update
+      - name: Install Podman
+        run: |
+          sudo apt-get install -y podman tar gzip
+      - name: Setup Debian Trixie container
+        run: |
+          set -euo pipefail
+          podman pull docker.io/library/debian:trixie
+          podman create --name debian-trixie debian:trixie
+          podman start debian-trixie
+      - name: Check APT sources
+        run: |
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+      
+            apt-get update -qq
+            for suite in trixie trixie-updates trixie-security; do
+              if ! grep -RhE "^[[:space:]]*Suites:.*(^|[[:space:]])${suite}([[:space:]]|$)" \
+                /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null; then
+                echo "Missing source suite: $suite"
+                exit 1
+              fi
+            done
+          '
+      - name: Enable source repositories
+        run: |
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+      
+            sources=/etc/apt/sources.list.d/debian.sources
+      
+            if [ ! -f "$sources" ]; then
+              echo "ERROR: Debian sources file not found"
+              exit 1
+            fi
+      
+            if ! grep -q "^Types:.*deb-src" "$sources"; then
+              sed -i "/^Types:/ s/deb$/deb deb-src/" "$sources"
+            fi
+      
+            apt-get update
+          '
+      - name: Install build tools and libraries
+        run: |
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+            apt-get update
+            apt-get install -y \
+              build-essential \
+              devscripts \
+              dpkg-dev \
+              fakeroot \
+              libssl-dev \
+              libcurl4-openssl-dev \
+              gnupg
+          '
+      - name: Download Git source from APT
+        run: |
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+            mkdir -p /tmp/build-git
+            cd /tmp/build-git
+            apt-get source git
+          '
+      - name: Patch Git source to use OpenSSL
+        run: |
+          podman exec debian-trixie /bin/bash -c "
+            set -euo pipefail
+            cd /tmp/build-git/git-*/
+            sed -i 's/libcurl4-gnutls-dev/libcurl4-openssl-dev/g' debian/control
+            sed -i 's/libcurl4-openssl-dev,/libcurl4-openssl-dev, libssl-dev,/' debian/control
+            sed -i 's/NO_OPENSSL=1 //g' debian/rules
+          "
+      - name: Install other building dependencies
+        run: |
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+            cd /tmp/build-git/git-*/
+            apt-get build-dep -y git
+          '
+      - name: Import GPG signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          podman exec -e GPG_PRIVATE_KEY debian-trixie /bin/bash -c '
+            set -euo pipefail
+            mkdir -p ~/.gnupg
+            chmod 700 ~/.gnupg
+            printf "%s" "$GPG_PRIVATE_KEY" | gpg --batch --import
+          '
+      - name: Build signed Debian packages
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          podman exec -e GPG_KEY_ID debian-trixie /bin/bash -c '
+            set -euo pipefail
+            cd /tmp/build-git/git-*/
+            dpkg-buildpackage -b -k"$GPG_KEY_ID"
+          '
+      - name: Import public GPG key
+        env:
+          GPG_PUBLIC_KEY: ${{ secrets.GPG_PUBLIC_KEY }}
+        run: |
+          podman exec -e GPG_PUBLIC_KEY debian-trixie /bin/bash -c '
+            set -euo pipefail
+            printf "%s" "$GPG_PUBLIC_KEY" | gpg --batch --import
+          '
+      - name: Verify package signatures
+        run: |
+          podman exec debian-trixie /bin/bash -c '
+            set -euo pipefail
+            cd /tmp/build-git
+      
+            changes_file=$(find . -maxdepth 1 -name "*.changes" -print -quit)
+      
+            if [ -z "$changes_file" ]; then
+              echo "ERROR: No .changes file found"
+              exit 1
+            fi
+      
+            gpg --verify "$changes_file"
+          '
+      - name: Copy build output out of container
+        run: |
+          podman cp debian-trixie:/tmp/build-git /tmp/build-git
+      - name: Prepare artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/output
+          find /tmp/build-git -type f -name '*.deb' -exec cp -t /tmp/output {} +
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: /tmp/output
+          retention-days: 90
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: /tmp/build-git
+          retention-days: 7
