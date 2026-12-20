@@ -1,4 +1,4 @@
-name: Build Git for 
+name: Build Git for Debian Trixie
 
 on:
   schedule:
