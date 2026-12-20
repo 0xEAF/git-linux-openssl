@@ -142,9 +142,52 @@ jobs:
         run: |
           podman exec -e GPG_PRIVATE_KEY debian-trixie /bin/bash -c '
             set -euo pipefail
+
             mkdir -p ~/.gnupg
             chmod 700 ~/.gnupg
+
             printf "%s" "$GPG_PRIVATE_KEY" | gpg --batch --import
+
+            cat > ~/.gnupg/gpg.conf <<EOF
+          pinentry-mode loopback
+          EOF
+
+            cat > ~/.gnupg/gpg-agent.conf <<EOF
+          allow-loopback-pinentry
+          EOF
+
+            gpgconf --kill gpg-agent
+          '
+      - name: Check GPG signing key
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          podman exec -e GPG_KEY_ID debian-trixie /bin/bash -c '
+            set -euo pipefail
+
+            echo "Secret keys:"
+            gpg --batch --list-secret-keys \
+              --keyid-format LONG \
+              --with-subkey-fingerprint
+
+            echo "Testing signing key:"
+            gpg --batch --list-secret-keys "$GPG_KEY_ID"
+          '
+      - name: Test GPG signing
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          podman exec -e GPG_KEY_ID debian-trixie /bin/bash -c '
+            set -euo pipefail
+
+            echo "Git Debian package signing test" > /tmp/sign-test.txt
+
+            gpg --batch \
+              --local-user "$GPG_KEY_ID" \
+              --detach-sign \
+              /tmp/sign-test.txt
+
+            gpg --verify /tmp/sign-test.txt.sig /tmp/sign-test.txt
           '
       - name: Build signed Debian packages
         env:
