@@ -1,4 +1,4 @@
-name: Build Git for Debian
+name: Build Git for Debian from APT sources
 
 on:
   schedule:
