@@ -1,0 +1,19 @@
+Architectures: amd64
+Codename: trixie
+Components: main
+Date: Mon, 21 Dec 2026 01:03:58 +0000
+Label: Custom Git Packages
+Origin: Custom Git Packages
+Suite: trixie
+MD5Sum:
+ c1791222d532d98a139f3c9c29bcc284            15665 main/binary-amd64/Packages
+ ae2d175251d124ad1841ed4a62deccfc             3995 main/binary-amd64/Packages.gz
+SHA1:
+ 4f5bd9ce7fdef537ced895f9af02114aaccb69d0            15665 main/binary-amd64/Packages
+ 0a12ae3ab17b152ada939fd0c167bcde79457868             3995 main/binary-amd64/Packages.gz
+SHA256:
+ 8468cce169ac4ddbdf668675e2cd099a45c1a33951f7dbf76f59eb6d7491734c            15665 main/binary-amd64/Packages
+ dabb91df6e02ea0c162b888b6b3ecf113fd7e8474edf6f5c59fd6a614c0a8efa             3995 main/binary-amd64/Packages.gz
+SHA512:
+ ccfa188c858a6e98000a56f9ba967119e87a6c3b329b02b92d245f0ccdecb9e14656bce7165b6ecf1bca4688ade3cd9585e0efe33bcd3fe7b9febfdc77da272f            15665 main/binary-amd64/Packages
+ 239024f1a442470143dcfb86a07309d73e4ebd9b155ea63cfd9bbe294f401c41a5f3f15c283da97539616e4d6c3ea19c66cf3a79060b9d827c3280d4ad65370f             3995 main/binary-amd64/Packages.gz

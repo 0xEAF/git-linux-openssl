@@ -1,0 +1,371 @@
+Package: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: amd64
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 49159
+Depends: libc6 (>= 2.38), libcurl4t64 (>= 7.56.1), libexpat1 (>= 2.0.1), libpcre2-8-0 (>= 10.34), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.2.2), perl, liberror-perl, git-man (>> 1:2.47.3), git-man (<< 1:2.47.3-.)
+Recommends: ca-certificates, patch, less, ssh-client
+Suggests: gettext-base, git-doc, git-email, git-gui, gitk, gitweb, git-cvs, git-mediawiki, git-svn
+Breaks: bash-completion (<< 1:1.90-1), cogito (<= 0.18.2+), dgit (<< 5.1~), git-buildpackage (<< 0.6.5), git-el (<< 1:2.32.0~rc2-1~), gitosis (<< 0.2+20090917-7), gitpkg (<< 0.15), guilt (<< 0.33), openssh-client (<< 1:6.8), stgit (<< 0.15), stgit-contrib (<< 0.15)
+Provides: git-completion, git-core
+Filename: pool/main/git_2.47.3-0+deb13u1_amd64.deb
+Size: 8865984
+MD5sum: e78344a211dabfb9e2e6db2c898becd2
+SHA1: 3579dd01ea624fb4c4733991866cc5268f5c1b47
+SHA256: 9267c557edfab105afa4dc747061d330264529fd04f71b50cddfd9cb5cfa42a0
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the git main components with minimal dependencies.
+ Additional functionality, e.g. a graphical user interface and revision
+ tree visualizer, tools for interoperating with other VCS's, or a web
+ interface, is provided as separate git* packages.
+
+Package: git-all
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1060
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), git-doc, git-cvs, git-mediawiki, git-svn, git-email, git-gui, gitk, gitweb
+Filename: pool/main/git-all_2.47.3-0+deb13u1_all.deb
+Size: 1066904
+MD5sum: 55d45b0bba6e973c90f14356447e2812
+SHA1: 00ae379c5df11975e49ebb4c2c7395da1c6cd9b2
+SHA256: 32dee860c58b09d2e81f4b1ff21d0842435ac1082014c6cef5f7cce11eefe9b9
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (all subpackages)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This is a dummy package which brings in all subpackages.
+
+Package: git-cvs
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1443
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), cvsps, libdbd-sqlite3-perl
+Suggests: git-doc, cvs
+Filename: pool/main/git-cvs_2.47.3-0+deb13u1_all.deb
+Size: 1129848
+MD5sum: 6d179d73ff44dbb09eef02f7d70fdf11
+SHA1: 7df8744e3b642a68e1c1721b9b9e1d8985e413c7
+SHA256: ccac3c8d238405c306fee19e27176606b20b8efa59e32e6744263de9353db5ff
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (cvs interoperability)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the git cvsimport, cvsexportcommit, and cvsserver
+ tools, which allow Git to read from and write to CVS repositories and
+ offer access over CVS protocol to Git repositories.
+ .
+ The git cvsimport tool can incrementally import from a repository that
+ is being actively developed and only requires remote access over CVS
+ protocol. Unfortunately, in many situations the import leads to
+ incorrect results. For reliable, one-shot imports, cvs2git from the
+ cvs2svn package or parsecvs may be a better fit.
+
+Package: git-dbgsym
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Auto-Built-Package: debug-symbols
+Architecture: amd64
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 52090
+Depends: git (= 1:2.47.3-0+deb13u1)
+Filename: pool/main/git-dbgsym_2.47.3-0+deb13u1_amd64.deb
+Size: 45108596
+MD5sum: 3a30635de370657415628037fbfec51d
+SHA1: 715f3f2438989eec60195bab2a4fc12b37a50564
+SHA256: 4a161807eba2edf31cbb97b4a4c3c47a4d230b17e4cbac2ac65c74601f7d81c8
+Section: debug
+Priority: optional
+Description: debug symbols for git
+Build-Ids: 105b3711d2124d032c7f4b93f9ea11fb30f3b907 159adee62f5ffe175bf63732d947b83ab177d96c 35591f39b88c0deb57f5f88e3ac65898449d2eb2 6831c85b5767d84d051aeabfec40f828861a0d4a 857a42ea7e41e499988f509872689cd09766514c 98dfd2f04d869c785ffcbbcbd6edaf3a9f731c33 a283069276a673b58de553d5564e6c56197df510 c88e8227b757371a5934846105f8a3a089b0a75e f7bc0aadaa6258409e8a8f9fb9697aa487a68178 fd2e76e9c71ddaf85e7fb495634603dc461a1b34
+
+Package: git-doc
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 13709
+Suggests: git, git-cvs, git-svn, git-email, gitk, gitweb
+Filename: pool/main/git-doc_2.47.3-0+deb13u1_all.deb
+Size: 2306512
+MD5sum: 05e90c6c5dc635478b96bcebdbcfb48e
+SHA1: 79c2e97126b312a5147f5c7c718030dd1a74cd3d
+SHA256: 5051bf2c067c96b7622632d82895f89720f70ec64c2bda10a1b8311b0538df48
+Section: doc
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (documentation)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the documentation.
+
+Package: git-email
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1138
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.)
+Recommends: libemail-valid-perl, libmailtools-perl, perl (>> 5.21.5) | libnet-smtp-ssl-perl, libauthen-sasl-perl, libio-socket-ssl-perl (>= 1.951)
+Suggests: git-doc
+Filename: pool/main/git-email_2.47.3-0+deb13u1_all.deb
+Size: 1096040
+MD5sum: 08a34b3a31f71ee21b5500c423fbce34
+SHA1: acc10a08ef8ba295a583022f6c744b79cdb8f532
+SHA256: 7230b3e18a24b425e29afa6cba535d30f9f911fece704032c5853792b87618d8
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (email add-on)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the git-send-email program for sending series of
+ patch emails.
+
+Package: git-gui
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 2486
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), tk
+Recommends: gitk
+Suggests: git-doc, aspell, meld
+Filename: pool/main/git-gui_2.47.3-0+deb13u1_all.deb
+Size: 1285584
+MD5sum: 45ed448102f9ad139a4c64e71d79ec9e
+SHA1: 02c67348a523b2c88e805d8aee596df7b6cf8553
+SHA256: db7a0e61e19144e59192a080642d5a123ee31fff05422471e26cdb6f7759ae18
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (GUI)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the git graphical user interface.
+ .
+ If aspell is installed, it can check the spelling of commit messages
+ as the user types.
+ .
+ If meld is installed, it can be used for displaying diffs and for
+ interactive merge conflict resolution.
+
+Package: git-man
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 2251
+Filename: pool/main/git-man_2.47.3-0+deb13u1_all.deb
+Size: 2204692
+MD5sum: f41414429e2df83fd81b105642abe7ba
+SHA1: f3d9cde672d8833f93805a3174539e9902fc6834
+SHA256: b58306b60e1dff920e1e18bc7e1e499f2ef75184190ab3d98657b165969bf7c9
+Section: doc
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (manual pages)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides reference documentation for use by the 'man'
+ utility and the 'git help' command.
+
+Package: git-mediawiki
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1120
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), libmediawiki-api-perl (>= 0.39), liblwp-protocol-https-perl, libdatetime-format-iso8601-perl
+Suggests: mediawiki
+Filename: pool/main/git-mediawiki_2.47.3-0+deb13u1_all.deb
+Size: 1083116
+MD5sum: 45510cb273e9af3f19e0245f7811c594
+SHA1: dc159d3f38fc7c77b5b6e9ba23954bb206da6fe2
+SHA256: 05f1575e05612f84ef3069c69fa5e5a2321ed95d62568ec2ac04e55c5332f326
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (MediaWiki remote helper)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the mediawiki remote helper, which allows Git to
+ read from and write to a wiki such as Wikipedia as though it were a
+ remote Git repository, and a 'git mw' command that can show a preview
+ of how wiki markup will be rendered before pushing.
+
+Package: git-svn
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1309
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), libsvn-perl, libyaml-perl, libterm-readkey-perl
+Suggests: git-doc, subversion
+Breaks: git (<< 1:1.8.3~rc1-1.)
+Replaces: git (<< 1:1.8.3~rc1-1.)
+Filename: pool/main/git-svn_2.47.3-0+deb13u1_all.deb
+Size: 1142592
+MD5sum: 454855513503580f4708a4111bb53127
+SHA1: 37bf23208b76808f2261144205dd07fecd8c3618
+SHA256: 9d63b957c0fa2d94034ce191b4c7f78a8acae5eaffe227885121ef84ea188210
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (svn interoperability)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides tools for interoperating with Subversion repositories,
+ and importing SVN development history.
+
+Package: gitk
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1891
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), tk
+Suggests: git-doc
+Filename: pool/main/gitk_2.47.3-0+deb13u1_all.deb
+Size: 1203620
+MD5sum: 8c72f4534fd29f4e0bade803f98ae680
+SHA1: 43bdad9863ab3319059f874c0341a499cfb3be4f
+SHA256: d6bff48078b3458977ff96b72fc2e5a02ce0fd260db006ee78c2d94969a367ed
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (revision tree visualizer)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the gitk program, a tcl/tk revision tree visualizer.
+
+Package: gitweb
+Source: git
+Version: 1:2.47.3-0+deb13u1
+Architecture: all
+Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 1081
+Depends: git (>> 1:2.47.3), git (<< 1:2.47.3-.), perl, libcgi-pm-perl
+Recommends: apache2 (>= 2.4.6-4~) | lynx | httpd, libhttp-date-perl | libtime-parsedate-perl
+Suggests: httpd-cgi | libcgi-fast-perl, git-doc
+Breaks: apache2.2-common (<< 2.3~)
+Filename: pool/main/gitweb_2.47.3-0+deb13u1_all.deb
+Size: 1070524
+MD5sum: d234de64a8cae6627d1e7599d9b5a053
+SHA1: aa7a91bdcc2f4caf9191d2155b382b1aca3b78f5
+SHA256: 73ba88d5bcc498038511dfb3c8746ddf9ea476fc3bbe28d02694c58f5e6faf0e
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (web interface)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package configures a web interface for browsing git repositories.
+ .
+ If apache2 is installed, the web interface is automatically made
+ available at http://localhost/gitweb.  Other servers that support CGI
+ or mod_perl are supported through manual configuration.
+ .
+ If libcgi-fast-perl is installed, gitweb can also be run over FastCGI
+ (and served by nginx, for example).
+
