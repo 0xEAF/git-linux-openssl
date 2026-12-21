@@ -1,0 +1,229 @@
+
+name: Publish APT Repository
+
+on:
+  workflow_run:
+    types:
+      - completed
+
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Optional build workflow run ID to import packages from"
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: apt-repository-publishing
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Update APT repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Find packages artifact
+        id: artifact
+        uses: actions/github-script@v7
+        env:
+          TARGET_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        with:
+          script: |
+            const runId = process.env.TARGET_RUN_ID;
+
+            if (!runId) {
+              core.info('No build run ID supplied. Repository-only deployment.');
+              core.setOutput('found', 'false');
+              return;
+            }
+
+            const { data } =
+              await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: Number(runId),
+                per_page: 100
+              });
+
+            const artifact = data.artifacts.find(
+              a => a.name === 'packages' && !a.expired
+            );
+
+            if (!artifact) {
+              core.info('No usable packages artifact found.');
+              core.setOutput('found', 'false');
+              return;
+            }
+
+            core.info(`Found packages artifact: ${artifact.id}`);
+            core.setOutput('found', 'true');
+            core.setOutput('run_id', String(runId));
+
+      - name: Download packages artifact
+        if: steps.artifact.outputs.found == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: incoming
+          run-id: ${{ steps.artifact.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout APT repository state
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: apt-repository
+          path: repository
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Initialize repository state
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ ! -d repository/.git ]; then
+            echo "Initializing new APT repository..."
+
+            rm -rf repository
+            mkdir -p repository
+            git -C repository init -b apt-repository
+          fi
+
+          cd repository
+          git remote remove origin 2>/dev/null || true
+          git remote add origin \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          mkdir -p pool/main
+          mkdir -p dists/trixie/main/binary-amd64
+
+      - name: Import new packages
+        if: steps.artifact.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          
+          mkdir -p repository/pool/main
+          mapfile -d '' packages < <(
+            find incoming -type f -name '*.deb' -print0
+          )
+
+          if [ "${#packages[@]}" -eq 0 ]; then
+            echo "ERROR: Artifact contains no Debian packages."
+            exit 1
+          fi
+
+          echo "Found ${#packages[@]} Debian packages."
+          
+          for package in "${packages[@]}"; do
+            echo "Importing: $(basename "$package")"
+            cp -f "$package" repository/pool/main/
+          done
+
+      - name: Install repository tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils gnupg
+
+      - name: Generate APT repository metadata
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          REPO="$GITHUB_WORKSPACE/repository"
+          
+          mkdir -p ~/.gnupg
+          chmod 700 ~/.gnupg
+
+          printf '%s' "$GPG_PRIVATE_KEY" |
+            gpg --batch --import
+
+          gpg --batch --armor \
+            --export "$GPG_KEY_ID" \
+            > "$REPO/archive-key.asc"
+          
+          cd "$REPO"
+          dpkg-scanpackages \
+            --multiversion \
+            pool /dev/null \
+            > dists/trixie/main/binary-amd64/Packages
+          gzip -9kf \
+            dists/trixie/main/binary-amd64/Packages
+
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="Custom Git Packages" \
+            -o APT::FTPArchive::Release::Label="Custom Git Packages" \
+            -o APT::FTPArchive::Release::Suite="trixie" \
+            -o APT::FTPArchive::Release::Codename="trixie" \
+            -o APT::FTPArchive::Release::Architectures="amd64" \
+            -o APT::FTPArchive::Release::Components="main" \
+            release dists/trixie \
+            > dists/trixie/Release
+
+          gpg --batch --yes \
+            --local-user "$GPG_KEY_ID" \
+            --clearsign \
+            --output dists/trixie/InRelease \
+            dists/trixie/Release
+
+          gpg --batch --yes \
+            --local-user "$GPG_KEY_ID" \
+            --armor \
+            --detach-sign \
+            --output dists/trixie/Release.gpg \
+            dists/trixie/Release
+          echo "APT repository metadata generated."
+
+      - name: Save repository state
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd repository
+          git add -A
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update APT repository"
+            git push -u origin apt-repository
+          else
+            echo "Repository is already up to date."
+          fi
+
+      - name: Remove Git metadata
+        run: |
+          rm -rf repository/.git
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repository
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
