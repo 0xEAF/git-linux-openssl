@@ -23,4 +23,6 @@ EOF'
 # Update
 sudo apt update
 sudo apt install git --upgrade -y
+# Force OpenSSL usage (GnuTLS may also be included in the build!)
+git config --global http.sslBackend openssl
 ```
