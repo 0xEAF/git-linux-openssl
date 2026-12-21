@@ -184,19 +184,76 @@ jobs:
             release dists/trixie \
             > dists/trixie/Release
 
-          gpg --batch --yes \
-            --local-user "$GPG_KEY_ID" \
-            --clearsign \
-            --output dists/trixie/InRelease \
-            dists/trixie/Release
+      - name: Import GPG signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
 
-          gpg --batch --yes \
-            --local-user "$GPG_KEY_ID" \
-            --armor \
-            --detach-sign \
-            --output dists/trixie/Release.gpg \
-            dists/trixie/Release
-          echo "APT repository metadata generated."
+          mkdir -p ~/.gnupg
+          chmod 700 ~/.gnupg
+
+          printf "%s" "$GPG_PRIVATE_KEY" | gpg --batch --import
+
+          cat > ~/.gnupg/gpg.conf <<EOF
+          pinentry-mode loopback
+          EOF
+
+          cat > ~/.gnupg/gpg-agent.conf <<EOF
+          allow-loopback-pinentry
+          EOF
+
+          gpgconf --kill gpg-agent
+
+      - name: Test GPG signing
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          echo "APT repository signing test" > /tmp/sign-test.txt
+
+          printf "%s" "$GPG_PASSPHRASE" | \
+            gpg --batch \
+                --pinentry-mode loopback \
+                --passphrase-fd 0 \
+                --local-user "$GPG_KEY_ID" \
+                --detach-sign \
+                /tmp/sign-test.txt
+
+          gpg --verify /tmp/sign-test.txt.sig /tmp/sign-test.txt
+
+          echo "GPG signing test successful."
+
+      - name: Sign APT repository metadata
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSWORD }}
+        working-directory: repository
+        run: |
+          set -euo pipefail
+
+          printf "%s" "$GPG_PASSPHRASE" | \
+            gpg --batch \
+                --yes \
+                --pinentry-mode loopback \
+                --passphrase-fd 0 \
+                --local-user "$GPG_KEY_ID" \
+                --clearsign \
+                --output dists/trixie/InRelease \
+                dists/trixie/Release
+
+          printf "%s" "$GPG_PASSPHRASE" | \
+            gpg --batch \
+                --yes \
+                --pinentry-mode loopback \
+                --passphrase-fd 0 \
+                --local-user "$GPG_KEY_ID" \
+                --armor \
+                --detach-sign \
+                --output dists/trixie/Release.gpg \
+                dists/trixie/Release
 
       - name: Save repository state
         env:
