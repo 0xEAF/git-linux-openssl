@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Optional build workflow run ID to import packages from"
+        description: "Build run ID to import (empty = latest successful build)"
         required: false
         type: string
 
@@ -46,38 +46,39 @@ jobs:
           TARGET_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         with:
           script: |
-            const runId = process.env.TARGET_RUN_ID;
+            const { owner, repo } = context.repo;
+            let runId = process.env.TARGET_RUN_ID;
 
             if (!runId) {
-              core.info('No build run ID supplied. Repository-only deployment.');
-              core.setOutput('found', 'false');
-              return;
-            }
-
-            const { data } =
-              await github.rest.actions.listWorkflowRunArtifacts({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                run_id: Number(runId),
-                per_page: 100
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                owner, repo,
+                workflow_id: 'build-aptsrc.yml',
+                status: 'success',
+                per_page: 1
               });
+              runId = data.workflow_runs[0]?.id;
+            }
 
-            const artifact = data.artifacts.find(
-              a => a.name === 'packages' && !a.expired
-            );
-
-            if (!artifact) {
-              core.info('No usable packages artifact found.');
-              core.setOutput('found', 'false');
+            if (!runId) {
+              core.setFailed('No successful build run found.');
               return;
             }
 
-            core.info(`Found packages artifact: ${artifact.id}`);
-            core.setOutput('found', 'true');
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner, repo,
+              run_id: Number(runId),
+              per_page: 100
+            });
+
+            if (!data.artifacts.some(a => a.name === 'packages' && !a.expired)) {
+              core.setFailed(`Run ${runId} has no usable packages artifact.`);
+              return;
+            }
+
+            core.info(`Importing packages from run ${runId}`);
             core.setOutput('run_id', String(runId));
 
       - name: Download packages artifact
-        if: steps.artifact.outputs.found == 'true'
         uses: actions/download-artifact@v4
         with:
           name: packages
@@ -85,61 +86,54 @@ jobs:
           run-id: ${{ steps.artifact.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Checkout APT repository state
-        uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          ref: apt-repository
-          path: repository
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Initialize repository state
+      - name: Prepare repository branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
 
-          if [ ! -d repository/.git ]; then
-            echo "Initializing new APT repository..."
-
-            rm -rf repository
-            mkdir -p repository
-            git -C repository init -b apt-repository
-          fi
-
+          git init -b apt-repository repository
           cd repository
-          git remote remove origin 2>/dev/null || true
           git remote add origin \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 
-          git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
+          # Exit code 2 means the branch doesn't exist; anything else is a real error.
+          status=0
+          git ls-remote --exit-code origin refs/heads/apt-repository >/dev/null || status=$?
 
-          mkdir -p pool/main
-          mkdir -p dists/trixie/main/binary-amd64
+          case "$status" in
+            0)
+              git fetch --depth=1 origin apt-repository
+              git reset --hard FETCH_HEAD
+              ;;
+            2)
+              echo "Initializing new APT repository..."
+              ;;
+            *)
+              exit "$status"
+              ;;
+          esac
 
       - name: Import new packages
-        if: steps.artifact.outputs.found == 'true'
         run: |
           set -euo pipefail
-          
+
           mkdir -p repository/pool/main
-          mapfile -d '' packages < <(
-            find incoming -type f -name '*.deb' -print0
-          )
+          mapfile -d '' packages < <(find incoming -type f -name '*.deb' -print0)
 
           if [ "${#packages[@]}" -eq 0 ]; then
             echo "ERROR: Artifact contains no Debian packages."
             exit 1
           fi
 
-          echo "Found ${#packages[@]} Debian packages."
-          
           for package in "${packages[@]}"; do
-            echo "Importing: $(basename "$package")"
-            cp -f "$package" repository/pool/main/
+            target="repository/pool/main/$(basename "$package")"
+            if [ -e "$target" ]; then
+              echo "Already published: $(basename "$package")"
+            else
+              echo "Importing: $(basename "$package")"
+              cp "$package" "$target"
+            fi
           done
 
       - name: Install repository tools
@@ -149,30 +143,16 @@ jobs:
           sudo apt-get install -y dpkg-dev apt-utils gnupg
 
       - name: Generate APT repository metadata
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        working-directory: repository
         run: |
           set -euo pipefail
-          REPO="$GITHUB_WORKSPACE/repository"
-          
-          mkdir -p ~/.gnupg
-          chmod 700 ~/.gnupg
 
-          printf '%s' "$GPG_PRIVATE_KEY" |
-            gpg --batch --import
+          mkdir -p dists/trixie/main/binary-amd64
+          rm -f dists/trixie/{Release,Release.gpg,InRelease}
 
-          gpg --batch --armor \
-            --export "$GPG_KEY_ID" \
-            > "$REPO/archive-key.asc"
-          
-          cd "$REPO"
-          dpkg-scanpackages \
-            --multiversion \
-            pool /dev/null \
+          dpkg-scanpackages --multiversion pool /dev/null \
             > dists/trixie/main/binary-amd64/Packages
-          gzip -9kf \
-            dists/trixie/main/binary-amd64/Packages
+          gzip -9nkf dists/trixie/main/binary-amd64/Packages
 
           apt-ftparchive \
             -o APT::FTPArchive::Release::Origin="Custom Git Packages" \
@@ -181,98 +161,53 @@ jobs:
             -o APT::FTPArchive::Release::Codename="trixie" \
             -o APT::FTPArchive::Release::Architectures="amd64" \
             -o APT::FTPArchive::Release::Components="main" \
-            release dists/trixie \
-            > dists/trixie/Release
+            release dists/trixie > "$RUNNER_TEMP/Release"
 
-      - name: Import GPG signing key
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-
-          mkdir -p ~/.gnupg
-          chmod 700 ~/.gnupg
-
-          printf "%s" "$GPG_PRIVATE_KEY" | gpg --batch --import
-
-          cat > ~/.gnupg/gpg.conf <<EOF
-          pinentry-mode loopback
-          EOF
-
-          cat > ~/.gnupg/gpg-agent.conf <<EOF
-          allow-loopback-pinentry
-          EOF
-
-          gpgconf --kill gpg-agent
-
-      - name: Test GPG signing
-        env:
-          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSWORD }}
-        run: |
-          set -euo pipefail
-
-          echo "APT repository signing test" > /tmp/sign-test.txt
-
-          printf "%s" "$GPG_PASSPHRASE" | \
-            gpg --batch \
-                --pinentry-mode loopback \
-                --passphrase-fd 0 \
-                --local-user "$GPG_KEY_ID" \
-                --detach-sign \
-                /tmp/sign-test.txt
-
-          gpg --verify /tmp/sign-test.txt.sig /tmp/sign-test.txt
-
-          echo "GPG signing test successful."
+          mv "$RUNNER_TEMP/Release" dists/trixie/Release
 
       - name: Sign APT repository metadata
+        working-directory: repository
         env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+
+          sign() {
+            printf '%s' "$GPG_PASSPHRASE" |
+              gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+                  --local-user "$GPG_KEY_ID" "$@" dists/trixie/Release
+          }
+
+          sign --clearsign --output dists/trixie/InRelease
+          sign --armor --detach-sign --output dists/trixie/Release.gpg
+
+          gpg --batch --armor --export "$GPG_KEY_ID" > archive-key.asc
+          test -s archive-key.asc
+          gpg --verify dists/trixie/Release.gpg dists/trixie/Release
+
+      - name: Save repository state
         working-directory: repository
         run: |
           set -euo pipefail
 
-          printf "%s" "$GPG_PASSPHRASE" | \
-            gpg --batch \
-                --yes \
-                --pinentry-mode loopback \
-                --passphrase-fd 0 \
-                --local-user "$GPG_KEY_ID" \
-                --clearsign \
-                --output dists/trixie/InRelease \
-                dists/trixie/Release
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
-          printf "%s" "$GPG_PASSPHRASE" | \
-            gpg --batch \
-                --yes \
-                --pinentry-mode loopback \
-                --passphrase-fd 0 \
-                --local-user "$GPG_KEY_ID" \
-                --armor \
-                --detach-sign \
-                --output dists/trixie/Release.gpg \
-                dists/trixie/Release
-
-      - name: Save repository state
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          cd repository
           git add -A
-
-          if ! git diff --cached --quiet; then
-            git commit -m "Update APT repository"
-            git push -u origin apt-repository
-          else
+          if git diff --cached --quiet; then
             echo "Repository is already up to date."
+          else
+            git commit -m "Update APT repository"
+            git push origin HEAD:refs/heads/apt-repository
           fi
 
       - name: Remove Git metadata
-        run: |
-          rm -rf repository/.git
+        run: rm -rf repository/.git
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
