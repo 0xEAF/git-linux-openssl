@@ -15,11 +15,11 @@ curl -fsSL https://0xeaf.github.io/git-linux-openssl/archive-key.asc |
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/git-openssl.asc] https://0xeaf.github.io/git-linux-openssl trixie main" |
   sudo tee /etc/apt/sources.list.d/git-openssl.list
 # Pin the git packages on top of the official packages
-cat > /etc/apt/preferences.d/git-openssl <<'EOF'
+sudo bash -c 'cat > /etc/apt/preferences.d/git-openssl <<'EOF'
 Package: git git-* gitk gitweb
 Pin: origin 0xeaf.github.io
 Pin-Priority: 990
-EOF
+EOF'
 # Update
 sudo apt update
 sudo apt install git --upgrade -y
