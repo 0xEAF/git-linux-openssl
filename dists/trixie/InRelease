@@ -4,7 +4,7 @@ Hash: SHA512
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Thu, 24 Dec 2026 04:33:44 +0000
+Date: Thu, 24 Dec 2026 13:10:40 +0000
 Label: Custom Git Packages
 Origin: Custom Git Packages
 Suite: trixie
@@ -22,17 +22,17 @@ SHA512:
  239024f1a442470143dcfb86a07309d73e4ebd9b155ea63cfd9bbe294f401c41a5f3f15c283da97539616e4d6c3ea19c66cf3a79060b9d827c3280d4ad65370f             3995 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEE6iVCbbosQLqgqBiiBWNAQ6/Mz08FAmssoKgACgkQBWNAQ6/M
-z08uTQ//SXEYUckcWHsSZm2FQ/Cd7CFGWBAMMqeACpa5ArOJDr0AfHyp7ftbNMrO
-r0hDpvx+Zz9qf7GaNHqgAizuSE6DP/UxSRd51JftAAirl+7DnmiJxtODpJZQ9Uux
-ZIwiCffVD91fCZfIAefGsmcpYkQ+bm/zWZYajhTF3XjsUnnKHOMgZyhwFeQVKmgE
-X4O5SbL3KLVkc66tPhpNlVc/olJwzR0vt51V65NNuIqtepO4wWXUQMq2wapr4RVp
-jJDKHuLlXHprX6y+bqt+lUr8/tNt+M1V62AXleXxhgU1bpvsPM1h819KSMpwZURm
-KdAx9rTwlxIY8VFXAE5uGr5lXrIVxwqXYJ1N4eML05jej/BxcHauEGCCQmPDFy4O
-tQyyFWLeux8vHcrc8Lo+l3/x70Igg2H6Hpjoz0IEHS9jtdpIu7E+4NNlGfxsZiKE
-i4oOy6FZhnlUwsP0WOuBH3TjVEnxzfFGmwkTu3yu7CX+nR2b+GSnSjM38Awpaegu
-DEg0MYaY1hN3Efd3hFju/y7s42GJYb5cwuPrgjG+QHCKqByx/5+9zGqjJt+DesdS
-eHcZ2fHffhm34a65Lfk8Sab2Oo+WALYvKI6j/dOlSDqoLB43RlQEI9nNVM6TvA7i
-ehLIVqzYshc9lYfm6Cw5W3FqHvyEYfhdgyDqnGNoN5B8vMqaUF4=
-=0I1D
+iQIzBAEBCgAdFiEE6iVCbbosQLqgqBiiBWNAQ6/Mz08FAmstGdAACgkQBWNAQ6/M
+z08aXg//X1oSg4ecEyGS9TgleCjeSf4g7wIqJKZKP6o9Lvo8SEd8o/4N+F36msqk
+1nPieUI0jAdOPxuwUWALO8Fe7VzkOqqvxBg9vHX0lercigI+ejUzlCHwgeiwtHPy
+e1CDCvpyy8G09fAo6chCkot075+5ojWMvAi3w5Uhj8GxCIfx9nMET3D6mBome/MY
+YbTN1rtcKnFnIpfS7m6uE5zwdZqevpKMHFeE2T3/2XfkcBff5m3egXshotAMl/Fp
+qtZ2VaLEaDJgEVJlsHryRrxv0R2yptYpmWI3jDDsZ3tXv/kWWYps5G+KEKB1gpLg
+gUppkahgppt4maJdN53xGPJBwzThqPO/HweJyfxh5VowKngH01/1SbVVPywwFvdt
+VTA5WxjOnQHf5SiYH56rUOeDieBBbbHZp4KOU8uCF4+gyw3ntHY9tM+LmSCOfIX4
+jJ1G62kTVdUvHynB831FZKkvg6Wx1cePlLlAPDMqomQGy0uGy5djdTN5YPLhw5u1
+WY+eXR4JLIgtte1Ko8ZC5BYThGnM7T9FxCRNMYEsVzouqD4i1cidPEULIqRVxAxx
+Xy+2e95aqo+Eo+syrueiRu28FhG9A72ve025SHFt+BTFC/xL5siRmMO28/zWHVXk
+x+wGOYDFhidOspijyz1IR9MNlqHgDeuxhElLhulZX75hjrWnW9o=
+=TLVG
 -----END PGP SIGNATURE-----
