@@ -1,6 +1,15 @@
 # Git for Linux with OpenSSL
 
 Git for Linux compiled against OpenSSL instead of the shitty GnuTLS.
+To be used if your Git service enforces post-quantum TLS encryption which GnuTLS doesn't yet support 
+fully, and thus which makes Git fail any remote operation.
+
+> ## Safety first
+>
+> The builds are entirelly handled by GitHub Actions and thus impossible to modify without it being seen.
+> The builds are also entirely based on Debian's official verified source of Git, and not on the latest
+> versions of Git released, which means you still have Debian's security and compatibility as the package is
+> still ultimately managed by Debian's package maintainers.
 
 ## Setup
 
